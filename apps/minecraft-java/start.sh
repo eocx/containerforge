@@ -17,19 +17,22 @@ export TMPDIR=/tmp
 
 cd /config
 
-if [[ "${TYPE:-VANILLA}" != "VANILLA" ]]; then
-    echo "TYPE=${TYPE} is not supported by this image. Only TYPE=VANILLA is available." >&2
-    exit 1
+if [[ "${TYPE:-VANILLA}" == "VANILLA" ]] ; then
+  install_args=(install-vanilla)
+  [[ "${VERSION:-LATEST}" != "LATEST" ]] && install_args+=("--version=${VERSION}")
+elif [[ "${TYPE}" == "PAPER" ]] ; then
+  install_args=(install-paper)
+  [[ "${VERSION:-LATEST}" != "LATEST" ]] && install_args+=("--version=${VERSION}")
+else
+  echo "TYPE=${TYPE} is not supported by this image, available are VANILLA and PAPER." >&2
+  exit 1
 fi
 
-# Download or update the vanilla server jar into /config with mc-image-helper (shipped in this image).
-install_args=(install-vanilla --output-directory=/config --results-file=/tmp/install-vanilla.results)
-if [[ "${VERSION:-LATEST}" != "LATEST" ]]; then
-    install_args+=("--version=${VERSION}")
-fi
+# Download or update the server jar into /config with mc-image-helper (shipped in this image).
+install_args+=(--output-directory=/config --results-file=/tmp/install-server.results)
 mc-image-helper "${install_args[@]}"
 
-server_jar=$(sed -n 's/^SERVER="\(.*\)"$/\1/p' /tmp/install-vanilla.results)
+server_jar=$(sed -n 's/^SERVER="\(.*\)"$/\1/p' /tmp/install-server.results)
 if [[ -z "${server_jar}" || ! -f "${server_jar}" ]]; then
     echo "mc-image-helper did not produce a server jar in /config." >&2
     exit 1
